@@ -20,6 +20,7 @@
     "mediabunny": "npm:mediabunny@1.62.0",
     "nosleep.js": "npm:nosleep.js@0.12.0",
     "number-to-words": "npm:number-to-words@1.2.4",
+    "opensheetmusicdisplay": "npm:opensheetmusicdisplay@^3.0.0",
     "pinyin": "npm:pinyin@4.0.0",
     "signature_pad": "npm:signature_pad@5.1.4",
     "simple-keyboard": "npm:simple-keyboard@3.7.77",
