@@ -112,33 +112,33 @@ switch (Deno.args[0]) {
     await updateServiceWorker(Deno.args[1]);
     break;
   case "tfjs": {
-    await updateTfjs("tfjs.lst");
-    await updateServiceWorker("tfjs.lst");
-    await build("tfjs.lst");
+    await updateTfjs("list/tfjs.lst");
+    await updateServiceWorker("list/tfjs.lst");
+    await build("list/tfjs.lst");
     const comment = "bump tfjs from 4.21.0 to 4.22.0";
-    await $`gitn add .. tfjs.lst -A`.quiet();
-    await $`gitn commit .. tfjs.lst -m ${comment}`.quiet();
-    await $`gitn push .. tfjs.lst`.quiet();
+    await $`gitn add .. list/tfjs.lst -A`.quiet();
+    await $`gitn commit .. list/tfjs.lst -m ${comment}`.quiet();
+    await $`gitn push .. list/tfjs.lst`.quiet();
     break;
   }
   case "bootstrap": {
-    await updateBootstrap("all.lst");
-    await updateServiceWorker("all.lst");
-    await build("all.lst");
+    await updateBootstrap("list/all.lst");
+    await updateServiceWorker("list/all.lst");
+    await build("list/all.lst");
     const comment = "bump bootstrap from 5.3.7 to 5.3.8";
-    await $`gitn add .. all.lst -A`.quiet();
-    await $`gitn commit .. all.lst -m ${comment}`.quiet();
-    await $`gitn push .. all.lst`.quiet();
+    await $`gitn add .. list/all.lst -A`.quiet();
+    await $`gitn commit .. list/all.lst -m ${comment}`.quiet();
+    await $`gitn push .. list/all.lst`.quiet();
     break;
   }
   case "signature_pad": {
-    await updateSignaturePad("signature_pad.lst");
-    await updateServiceWorker("signature_pad.lst");
-    await build("signature_pad.lst");
+    await updateSignaturePad("list/signature_pad.lst");
+    await updateServiceWorker("list/signature_pad.lst");
+    await build("list/signature_pad.lst");
     const comment = "bump signature_pad from 5.1.4 to 5.1.8";
-    await $`gitn add .. signature_pad.lst -A`.quiet();
-    await $`gitn commit .. signature_pad.lst -m ${comment}`.quiet();
-    await $`gitn push .. signature_pad.lst`.quiet();
+    await $`gitn add .. list/signature_pad.lst -A`.quiet();
+    await $`gitn commit .. list/signature_pad.lst -m ${comment}`.quiet();
+    await $`gitn push .. list/signature_pad.lst`.quiet();
     break;
   }
   case "help":
@@ -147,6 +147,6 @@ switch (Deno.args[0]) {
     console.log("Usage: update.js [command] [repoList]");
     console.log("Examples:");
     console.log("  updates.js bootstrap");
-    console.log("  updates.js build tfjs.lst");
+    console.log("  updates.js build list/tfjs.lst");
     console.log("  updates.js grep all.lst title src/index.html");
 }
