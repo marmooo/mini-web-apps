@@ -80,8 +80,8 @@ async function updateBootstrap(repoList) {
 }
 
 async function updateSignaturePad(repoList) {
-  const from = "signature_pad@5.1.4";
-  const to = "signature_pad@5.1.8";
+  const from = "signature_pad@5.1.8";
+  const to = "signature_pad@5.1.9";
   const basedir = Deno.cwd();
   for (const repoName of getRepos(repoList)) {
     $.cwd = `${basedir}/../${repoName}`;
@@ -135,7 +135,7 @@ switch (Deno.args[0]) {
     await updateSignaturePad("list/signature_pad.lst");
     await updateServiceWorker("list/signature_pad.lst");
     await build("list/signature_pad.lst");
-    const comment = "bump signature_pad from 5.1.4 to 5.1.8";
+    const comment = "bump signature_pad from 5.1.8 to 5.1.9";
     await $`gitn add .. list/signature_pad.lst -A`.quiet();
     await $`gitn commit .. list/signature_pad.lst -m ${comment}`.quiet();
     await $`gitn push .. list/signature_pad.lst`.quiet();
