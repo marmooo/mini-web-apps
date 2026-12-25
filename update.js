@@ -378,7 +378,6 @@ switch (args[0]) {
   case "--help":
   default:
     console.log("Usage: update.js [command] [repoList]");
-    console.log("  (Deno only — no rg / sd / fd required)");
     console.log("Examples:");
     console.log("  update.js bootstrap");
     console.log("  update.js build list/tfjs.lst");
