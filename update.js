@@ -101,6 +101,137 @@ async function updateTfjs(repoList) {
   $.cwd = basedir;
 }
 
+/** Load footer templates for a category (e.g. "music").
+ *  Expects footer/<category>/{en,ja,default}.html with optional {{REPO}} placeholder.
+ */
+function loadFooterTemplates(category) {
+  const dir = `footer/${category}`;
+  const langs = ["en", "ja", "default"];
+  const templates = {};
+  for (const lang of langs) {
+    const path = `${dir}/${lang}.html`;
+    try {
+      templates[lang] = Deno.readTextFileSync(path).trimEnd() + "\n";
+    } catch {
+      /* optional lang file */
+    }
+  }
+  if (!templates.default && templates.en) {
+    templates.default = templates.en;
+  }
+  if (!templates.default) {
+    throw new Error(
+      `No footer template found under ${dir}/ (need at least default.html or en.html)`,
+    );
+  }
+  return templates;
+}
+
+/** Detect language from HTML path relative to repo root. */
+function detectLang(relativePath) {
+  // e.g. src/ja/index.html, src/en/foo.html, docs/ja/index.html
+  const m = relativePath.match(/(?:^|\/)(ja|en)(?:\/|$)/);
+  return m ? m[1] : "default";
+}
+
+/** Replace the first <footer>...</footer> block in HTML text. */
+function replaceFooter(html, newFooter) {
+  const re = /<footer\b[^>]*>[\s\S]*?<\/footer>/i;
+  if (!re.test(html)) return null;
+  return html.replace(re, newFooter.trimEnd());
+}
+
+/**
+ * Replace <footer> in every HTML under src/ (and docs/ if present) for each repo.
+ * Usage: deno run -A update.js footer music list/music.lst
+ *        deno run -A update.js footer music list/music.lst --commit
+ */
+async function updateFooter(category, repoList, options = {}) {
+  const templates = loadFooterTemplates(category);
+  const basedir = Deno.cwd();
+  const repos = getRepos(repoList);
+
+  for (const repoName of repos) {
+    const repoDir = `${basedir}/../${repoName}`;
+    console.log(`%c${repoName}`, "font-weight: bold");
+    let changed = 0;
+    let skipped = 0;
+
+    const files = [];
+    async function walkHtml(dir) {
+      try {
+        for await (const entry of Deno.readDir(dir)) {
+          const p = `${dir}/${entry.name}`;
+          if (entry.isDirectory) {
+            if (entry.name === "node_modules" || entry.name === ".git") {
+              continue;
+            }
+            await walkHtml(p);
+          } else if (entry.isFile && entry.name.endsWith(".html")) {
+            files.push(p);
+          }
+        }
+      } catch {
+        /* dir missing */
+      }
+    }
+    await walkHtml(`${repoDir}/src`);
+    await walkHtml(`${repoDir}/docs`);
+
+    if (files.length === 0) {
+      console.log("  (skip: no html under src/ or docs/)");
+      continue;
+    }
+
+    for (const filePath of files) {
+      // Skip non-page html if needed (keep all for safety)
+      let html;
+      try {
+        html = Deno.readTextFileSync(filePath);
+      } catch {
+        continue;
+      }
+      if (!/<footer\b/i.test(html)) {
+        skipped++;
+        continue;
+      }
+
+      const rel = filePath.slice(repoDir.length + 1);
+      const lang = detectLang(rel);
+      const raw = templates[lang] || templates.default;
+      const footer = raw.replaceAll("{{REPO}}", repoName);
+
+      const next = replaceFooter(html, footer);
+      if (next == null) {
+        skipped++;
+        continue;
+      }
+      if (next === html) {
+        console.log(`  = ${rel}`);
+        continue;
+      }
+      Deno.writeTextFileSync(filePath, next);
+      changed++;
+      console.log(`  ✓ ${rel} [${lang}]`);
+    }
+
+    if (changed === 0 && skipped === 0 && files.length === 0) {
+      console.log("  (no html under src/ or docs/)");
+    } else if (changed === 0) {
+      console.log(`  (no change; ${skipped} without footer)`);
+    }
+  }
+
+  $.cwd = basedir;
+
+  if (options.commit) {
+    const comment = `update ${category} footer`;
+    await $`gitn add .. ${repoList} -A`.quiet();
+    await $`gitn commit .. ${repoList} -m ${comment}`.quiet();
+    await $`gitn push .. ${repoList}`.quiet();
+  }
+}
+
 switch (Deno.args[0]) {
   case "build":
     await build(Deno.args[1]);
@@ -141,12 +272,30 @@ switch (Deno.args[0]) {
     await $`gitn push .. list/signature_pad.lst`.quiet();
     break;
   }
+  case "footer": {
+    // deno run -A update.js footer music list/music.lst
+    // deno run -A update.js footer music list/music.lst --commit
+    const category = Deno.args[1];
+    const repoList = Deno.args[2] || `list/${category}.lst`;
+    const commit = Deno.args.includes("--commit");
+    if (!category) {
+      console.log("Usage: update.js footer <category> [repoList] [--commit]");
+      console.log("  category: directory under footer/ (e.g. music)");
+      console.log("  templates: footer/<category>/{en,ja,default}.html");
+      console.log("  placeholder: {{REPO}} → repository name in Contact link");
+      Deno.exit(1);
+    }
+    await updateFooter(category, repoList, { commit });
+    break;
+  }
   case "help":
   case "--help":
   default:
     console.log("Usage: update.js [command] [repoList]");
     console.log("Examples:");
-    console.log("  updates.js bootstrap");
-    console.log("  updates.js build list/tfjs.lst");
-    console.log("  updates.js grep all.lst title src/index.html");
+    console.log("  update.js bootstrap");
+    console.log("  update.js build list/tfjs.lst");
+    console.log("  update.js grep all.lst title src/index.html");
+    console.log("  update.js footer music list/music.lst");
+    console.log("  update.js footer music list/music.lst --commit");
 }
