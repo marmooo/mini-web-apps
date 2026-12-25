@@ -4,9 +4,9 @@
 
 ## Requirements
 
-- [marmooo/gitn](https://github.com/marmooo/gitn)
-- [marmooo/drop-inline-css](https://github.com/marmooo/drop-inline-css)
-- minify, rg, sd, fd
+- [@marmooo/gitn](https://github.com/marmooo/gitn)
+- [@marmooo/drop-inline-css](https://github.com/marmooo/drop-inline-css)
+- [@tdewolff/minify](https://github.com/tdewolff/minify)
 
 ## Installation
 
