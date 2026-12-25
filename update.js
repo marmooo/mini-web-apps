@@ -187,55 +187,44 @@ async function updateServiceWorker(repoList) {
   }
 }
 
-async function updateBootstrap(repoList) {
-  const from = "bootstrap@5.3.7";
-  const to = "bootstrap@5.3.8";
+/**
+ * String-replace dependency versions across repos.
+ * targets: array of { subdirs?, exts?, nameExact? }
+ *   empty subdirs → search under repo root
+ */
+async function replaceDependency(repoList, from, to, targets) {
   const basedir = Deno.cwd();
   for (const repoName of getRepos(repoList)) {
     const repoDir = `${basedir}/../${repoName}`;
     let n = 0;
-    n += await replaceInFiles([`${repoDir}/src`], from, to, {
-      exts: [".html", ".js"],
-    });
-    n += await replaceInFiles([`${repoDir}/eta`], from, to, {
-      exts: [".eta"],
-    });
-    n += await replaceInFiles([`${repoDir}/layouts`], from, to, {});
-    // page.eta anywhere under repo
-    n += await replaceInFiles([repoDir], from, to, { nameExact: "page.eta" });
+    for (const t of targets) {
+      const roots = (t.subdirs && t.subdirs.length > 0)
+        ? t.subdirs.map((s) => `${repoDir}/${s}`)
+        : [repoDir];
+      n += await replaceInFiles(roots, from, to, {
+        exts: t.exts,
+        nameExact: t.nameExact,
+      });
+    }
     if (n > 0) console.log(`${repoName}: ${n} file(s)`);
   }
 }
 
-async function updateSignaturePad(repoList) {
-  const from = "signature_pad@5.1.8";
-  const to = "signature_pad@5.1.9";
-  const basedir = Deno.cwd();
-  for (const repoName of getRepos(repoList)) {
-    const n = await replaceInFiles(
-      [`${basedir}/../${repoName}/src`],
-      from,
-      to,
-      { exts: [".js"] },
-    );
-    if (n > 0) console.log(`${repoName}: ${n} file(s)`);
-  }
+/** replace → sw.js CACHE_NAME → build → gitn commit/push */
+async function bumpAndRelease(repoList, from, to, targets, comment) {
+  await replaceDependency(repoList, from, to, targets);
+  await updateServiceWorker(repoList);
+  await build(repoList);
+  await gitnCommit(repoList, comment);
 }
 
-async function updateTfjs(repoList) {
-  const from = "@tensorflow/tfjs@4.21.0";
-  const to = "@tensorflow/tfjs@4.22.0";
-  const basedir = Deno.cwd();
-  for (const repoName of getRepos(repoList)) {
-    const n = await replaceInFiles(
-      [`${basedir}/../${repoName}/src`],
-      from,
-      to,
-      { exts: [".js"] },
-    );
-    if (n > 0) console.log(`${repoName}: ${n} file(s)`);
-  }
-}
+const SRC_JS = [{ subdirs: ["src"], exts: [".js"] }];
+const BOOTSTRAP_TARGETS = [
+  { subdirs: ["src"], exts: [".html", ".js"] },
+  { subdirs: ["eta"], exts: [".eta"] },
+  { subdirs: ["layouts"] },
+  { nameExact: "page.eta" },
+];
 
 function loadFooterTemplates(category) {
   const dir = `footer/${category}`;
@@ -343,30 +332,33 @@ switch (args[0]) {
   case "sw.js":
     await updateServiceWorker(args[1]);
     break;
-  case "tfjs": {
-    await updateTfjs("list/tfjs.lst");
-    await updateServiceWorker("list/tfjs.lst");
-    await build("list/tfjs.lst");
-    await gitnCommit("list/tfjs.lst", "bump tfjs from 4.21.0 to 4.22.0");
+  case "tfjs":
+    await bumpAndRelease(
+      "list/tfjs.lst",
+      "@tensorflow/tfjs@4.21.0",
+      "@tensorflow/tfjs@4.22.0",
+      SRC_JS,
+      "bump tfjs from 4.21.0 to 4.22.0",
+    );
     break;
-  }
-  case "bootstrap": {
-    await updateBootstrap("list/all.lst");
-    await updateServiceWorker("list/all.lst");
-    await build("list/all.lst");
-    await gitnCommit("list/all.lst", "bump bootstrap from 5.3.7 to 5.3.8");
+  case "bootstrap":
+    await bumpAndRelease(
+      "list/all.lst",
+      "bootstrap@5.3.7",
+      "bootstrap@5.3.8",
+      BOOTSTRAP_TARGETS,
+      "bump bootstrap from 5.3.7 to 5.3.8",
+    );
     break;
-  }
-  case "signature_pad": {
-    await updateSignaturePad("list/signature_pad.lst");
-    await updateServiceWorker("list/signature_pad.lst");
-    await build("list/signature_pad.lst");
-    await gitnCommit(
+  case "signature_pad":
+    await bumpAndRelease(
       "list/signature_pad.lst",
+      "signature_pad@5.1.8",
+      "signature_pad@5.1.9",
+      SRC_JS,
       "bump signature_pad from 5.1.8 to 5.1.9",
     );
     break;
-  }
   case "footer": {
     const category = args[1];
     const repoList = args[2] || `list/${category}.lst`;
