@@ -301,7 +301,7 @@ async function updateFooter(category, repoList, options = {}) {
   }
 
   if (options.commit) {
-    await gitnCommit(repoList, `update ${category} footer`);
+    await gitnCommit(repoList, `update footer`);
   }
 }
 
